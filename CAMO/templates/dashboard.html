@@ -1,0 +1,179 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAMOLENS - Tactical Command Center</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Courier New', monospace; background: linear-gradient(135deg, #0a0e0a 0%, #1a1f1a 100%); color: #d4e157; overflow-x: hidden; }
+        body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(rgba(85, 139, 47, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(85, 139, 47, 0.02) 1px, transparent 1px); background-size: 50px 50px; pointer-events: none; z-index: 0; }
+        .dashboard { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; position: relative; z-index: 1; }
+        .top-header { background: linear-gradient(135deg, #1a2f1a 0%, #263826 100%); border-bottom: 3px solid #558b2f; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; padding: 15px 30px; background: #0f1a0f; }
+        .logo { font-size: 24px; font-weight: bold; color: #d4e157; text-shadow: 0 0 15px rgba(212, 225, 87, 0.6); }
+        .logo::before { content: " "; }
+        .header-info { display: flex; gap: 30px; font-size: 12px; color: #aaa; }
+        .header-info strong { color: #d4e157; }
+        .active-threats-indicator { background: #d32f2f; color: #fff; padding: 5px 12px; border-radius: 5px; font-weight: bold; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .zone-tabs { display: flex; gap: 0; padding: 0 30px; }
+        .zone-tab { flex: 1; padding: 15px 30px; background: #1a2f1a; border: 2px solid #558b2f; border-bottom: none; border-right: none; cursor: pointer; transition: all 0.3s; text-align: center; font-weight: bold; color: #aaa; }
+        .zone-tab:last-child { border-right: 2px solid #558b2f; }
+        .zone-tab.active { background: #263826; color: #d4e157; box-shadow: 0 0 15px rgba(85, 139, 47, 0.3); }
+        .zone-tab:hover { background: #2f4f2f; color: #d4e157; }
+        .main-content { display: grid; grid-template-columns: 200px 1fr 350px; gap: 20px; padding: 20px 30px; overflow-y: auto; }
+        .drone-panel { background: #1a2f1a; border: 2px solid #558b2f; border-radius: 8px; padding: 15px; height: fit-content; }
+        .panel-title { font-size: 14px; font-weight: bold; color: #d4e157; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #558b2f; }
+        .drone-item { padding: 10px; margin-bottom: 8px; background: #0f1a0f; border: 1px solid #558b2f; border-radius: 5px; cursor: pointer; transition: all 0.3s; }
+        .drone-item:hover { background: #263826; box-shadow: 0 0 10px rgba(85, 139, 47, 0.3); }
+        .drone-item.active { background: #558b2f; color: #fff; }
+        .drone-id { font-weight: bold; margin-bottom: 5px; }
+        .drone-status { font-size: 10px; color: #7cb342; }
+        .detection-panel { background: #1a2f1a; border: 2px solid #558b2f; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; }
+        .detection-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .upload-controls { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; }
+        .file-input-wrapper input[type=file] { position: absolute; left: -9999px; }
+        .btn { padding: 10px 20px; background: #558b2f; color: #fff; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-family: 'Courier New', monospace; transition: all 0.3s; text-decoration: none; display: inline-block; }
+        .btn:hover { background: #7cb342; box-shadow: 0 0 15px rgba(85, 139, 47, 0.5); }
+        .btn:disabled { background: #555; cursor: not-allowed; }
+        .checkbox-group { display: flex; gap: 15px; align-items: center; }
+        .checkbox-group label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: #d4e157; }
+        .media-preview { width: 100%; background: #0f1a0f; border: 2px dashed #558b2f; border-radius: 8px; min-height: 400px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+        .media-preview img, .media-preview video { max-width: 100%; max-height: 100%; border-radius: 5px; }
+        .placeholder-text { color: #555; text-align: center; font-size: 18px; }
+        .detection-alert-overlay { position: absolute; top: 20px; left: 20px; background: rgba(211, 47, 47, 0.95); color: #fff; padding: 15px 25px; border-radius: 5px; font-weight: bold; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5); animation: alertPulse 1s infinite; z-index: 10; display: none; }
+        @keyframes alertPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        .detection-results { margin-top: 15px; max-height: 200px; overflow-y: auto; }
+        .detection-item { background: #0f1a0f; border-left: 4px solid #558b2f; padding: 10px; margin-bottom: 8px; border-radius: 4px; }
+        .loading-spinner { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; z-index: 5; }
+        .spinner { border: 4px solid #1a1a1a; border-top: 4px solid #558b2f; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .action-panel { background: #1a2f1a; border: 2px solid #558b2f; border-radius: 8px; padding: 20px; height: fit-content; }
+        .threat-info { background: #0f1a0f; border: 2px solid #ffc107; border-radius: 8px; padding: 15px; margin-bottom: 15px; display: none; }
+        .threat-info.active { display: block; }
+        .info-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 12px; }
+        .info-label { color: #aaa; }
+        .info-value { color: #d4e157; font-weight: bold; }
+        .action-form { display: none; }
+        .action-form.active { display: block; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-size: 12px; color: #aaa; text-transform: uppercase; }
+        .form-group select, .form-group textarea { width: 100%; padding: 8px; background: #0f1a0f; color: #d4e157; border: 1px solid #558b2f; border-radius: 4px; font-family: 'Courier New', monospace; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .btn-take-action { background: #d32f2f; grid-column: span 2; }
+        .btn-take-action:hover { background: #f44336; box-shadow: 0 0 15px rgba(211, 47, 47, 0.5); }
+        .btn-dismiss { background: #757575; }
+        .btn-dismiss:hover { background: #9e9e9e; box-shadow: 0 0 15px rgba(117, 117, 117, 0.5); }
+        .footer { background: #0f1a0f; border-top: 3px solid #558b2f; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .footer-left { font-size: 12px; color: #aaa; }
+        .footer-buttons { display: flex; gap: 10px; }
+        .terrain-map-container { margin-top: 15px; padding-top: 15px; border-top: 2px solid #558b2f; }
+        #terrainMap { width: 100%; height: 250px; border: 2px solid #558b2f; border-radius: 5px; background: #0f1a0f; }
+        @media (max-width: 1200px) { .main-content { grid-template-columns: 1fr; } .drone-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; } .action-panel { margin-top: 20px; } .terrain-map-container { display: none; } }
+        .warning-stripe { background: repeating-linear-gradient(45deg, #ffc107, #ffc107 10px, #000 10px, #000 20px); height: 4px; }
+        .tactical-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(rgba(85, 139, 47, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(85, 139, 47, 0.1) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; }
+        #noThreatMsg { text-align: center; color: #555; padding: 40px 0; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+<div class="top-header">
+<div class="header-bar">
+<div class="logo">CAMOLENS - TACTICAL COMMAND CENTER</div>
+<div class="header-info">
+<div><strong>OPERATOR:</strong> {{ username }}</div>
+<div><strong>CLEARANCE:</strong> LEVEL 5</div>
+<div class="active-threats-indicator"><span id="activeThreatsCount">0</span> ACTIVE THREATS</div>
+</div>
+</div>
+<div class="zone-tabs">
+<div class="zone-tab active" onclick="selectZone('mountains')" id="zone-mountains"> ZONE 1 - MOUNTAINS</div>
+<div class="zone-tab" onclick="selectZone('forest')" id="zone-forest"> ZONE 2 - FOREST</div>
+<div class="zone-tab" onclick="selectZone('desert')" id="zone-desert"> ZONE 3 - DESERT</div>
+</div>
+</div>
+<div class="main-content">
+<div class="drone-panel">
+<div class="panel-title"> DRONE UNITS</div>
+<div class="drone-item active" onclick="selectDrone(1)"><div class="drone-id">DRONE-1</div><div class="drone-status"> ACTIVE</div></div>
+<div class="drone-item" onclick="selectDrone(2)"><div class="drone-id">DRONE-2</div><div class="drone-status"> ACTIVE</div></div>
+<div class="drone-item" onclick="selectDrone(3)"><div class="drone-id">DRONE-3</div><div class="drone-status"> STANDBY</div></div>
+<div class="terrain-map-container"><div class="panel-title"> TACTICAL MAP</div><canvas id="terrainMap"></canvas></div>
+</div>
+<div class="detection-panel">
+<div class="detection-header"><div class="panel-title"> DETECTION FEED</div></div>
+<div class="upload-controls">
+<div class="file-input-wrapper"><label for="fileUpload" class="btn"> Upload Media</label><input type="file" id="fileUpload" accept="image/*,video/*" onchange="handleFileSelect(event)"></div>
+<button class="btn" id="analyzeBtn" onclick="analyzeMedia()" disabled> Analyze</button>
+</div>
+<div class="checkbox-group">
+<label><input type="checkbox" id="useYolo" checked> YOLO Detection</label>
+<label><input type="checkbox" id="useUnet"> UNET Segmentation</label>
+</div>
+<div class="media-preview" id="mediaPreview">
+<div class="placeholder-text"> AWAITING MEDIA INPUT<br><small style="font-size: 12px;">Upload image or video for analysis</small></div>
+<div class="detection-alert-overlay" id="alertOverlay"> THREAT DETECTED</div>
+<div class="tactical-overlay"></div>
+<img id="previewImage" style="display: none;">
+<video id="previewVideo" controls style="display: none;"></video>
+<div class="loading-spinner" id="loadingSpinner"><div class="spinner"></div></div>
+</div>
+<div class="detection-results" id="detectionResults"></div>
+</div>
+<div class="action-panel">
+<div class="panel-title"> ACTION CONTROL</div>
+<div class="threat-info" id="threatInfo">
+<div class="warning-stripe"></div>
+<div style="margin: 10px 0;">
+<div class="info-row"><span class="info-label">Detection Type:</span><span class="info-value" id="detectionType">-</span></div>
+<div class="info-row"><span class="info-label">Confidence:</span><span class="info-value" id="detectionConf">-</span></div>
+<div class="info-row"><span class="info-label">Frame/Time:</span><span class="info-value" id="detectionFrame">-</span></div>
+<div class="info-row"><span class="info-label">Coordinates:</span><span class="info-value" id="detectionCoords">-</span></div>
+</div>
+<div class="warning-stripe"></div>
+</div>
+<div class="action-form" id="actionForm">
+<div class="form-group"><label>Threat Level</label><select id="threatLevel"><option value="Low"> Low</option><option value="Medium" selected> Medium</option><option value="High"> High</option><option value="Critical"> Critical</option></select></div>
+<div class="form-group"><label>Action Type</label><select id="actionType"><option value="Monitor"> Monitor</option><option value="Deploy Unit"> Deploy Unit</option><option value="Evacuate"> Evacuate Area</option><option value="Engage"> Engage Threat</option></select></div>
+<div class="form-group"><label>Assign To</label><select id="assignTo"><option value="Drone-1">Drone-1</option><option value="Drone-2">Drone-2</option><option value="Drone-3">Drone-3</option><option value="Squad-Alpha">Squad-Alpha</option><option value="Squad-Bravo">Squad-Bravo</option><option value="All Units">All Units</option></select></div>
+<div class="form-group"><label>Notes</label><textarea id="actionNotes" placeholder="Enter action notes and tactical assessment..."></textarea></div>
+<div class="action-buttons"><button class="btn btn-take-action" onclick="takeAction()"> TAKE ACTION</button><button class="btn btn-dismiss" onclick="dismissThreat()"> DISMISS</button></div>
+</div>
+<div id="noThreatMsg">No active threats detected.<br>Upload and analyze media to begin.</div>
+</div>
+</div>
+<div class="footer">
+<div class="footer-left">CLASSIFIED - AUTHORIZED PERSONNEL ONLY | SYSTEM STATUS: OPERATIONAL</div>
+<div class="footer-buttons">
+<a href="{{ url_for('logs') }}" class="btn"> Open Logs</a>
+<a href="{{ url_for('logout') }}" class="btn btn-dismiss"> Logout</a>
+</div>
+</div>
+</div>
+<script>
+let currentZone='mountains',currentDrone=1,uploadedFile=null,uploadedFileType=null,currentDetection=null,videoFrameResults=null,autoPauseEnabled=true;
+async function updateActiveThreats(){try{const r=await fetch('/api/get_active_threats'),d=await r.json();document.getElementById('activeThreatsCount').textContent=d.active_threats}catch(e){console.error('Error:',e)}}
+function selectZone(z){currentZone=z;document.querySelectorAll('.zone-tab').forEach(t=>t.classList.remove('active'));document.getElementById('zone-'+z).classList.add('active');drawTerrainMap()}
+function selectDrone(id){currentDrone=id;document.querySelectorAll('.drone-item').forEach(i=>i.classList.remove('active'));event.currentTarget.classList.add('active')}
+function handleFileSelect(e){const file=e.target.files[0];if(!file)return;uploadedFile=file;uploadedFileType=file.type.startsWith('image/')?'image':'video';const preview=document.getElementById('mediaPreview'),img=document.getElementById('previewImage'),video=document.getElementById('previewVideo'),ph=preview.querySelector('.placeholder-text');ph.style.display='none';img.style.display='none';video.style.display='none';const reader=new FileReader();reader.onload=e=>{if(uploadedFileType==='image'){img.src=e.target.result;img.style.display='block'}else{video.src=e.target.result;video.style.display='block'}};reader.readAsDataURL(file);document.getElementById('analyzeBtn').disabled=false}
+async function analyzeMedia(){if(!uploadedFile)return;const fd=new FormData();fd.append(uploadedFileType,uploadedFile);fd.append('file_type',uploadedFileType);fd.append('use_yolo',document.getElementById('useYolo').checked);fd.append('use_unet',document.getElementById('useUnet').checked);document.getElementById('loadingSpinner').style.display='block';document.getElementById('detectionResults').innerHTML='';try{const r=await fetch('/detect',{method:'POST',body:fd}),d=await r.json();document.getElementById('loadingSpinner').style.display='none';uploadedFileType==='video'?handleVideoResults(d):handleImageResults(d);updateActiveThreats()}catch(e){console.error('Analysis error:',e);document.getElementById('loadingSpinner').style.display='none';alert('Analysis failed: '+e.message)}}
+function handleImageResults(d){if(!d.success)return;const det=d.detections||[];if(det.length>0){showThreatAlert();currentDetection={...det[0],frame_number:0,video_timestamp:0};displayThreatInfo(currentDetection)}displayDetectionList(det)}
+function handleVideoResults(d){if(!d.success)return;videoFrameResults=d.frame_results||[];if(videoFrameResults.length>0){showThreatAlert();setupVideoMonitoring()}displayVideoSummary(d)}
+function showThreatAlert(){const o=document.getElementById('alertOverlay');o.style.display='block';setTimeout(()=>o.style.display='none',3000)}
+function displayThreatInfo(det){document.getElementById('threatInfo').classList.add('active');document.getElementById('actionForm').classList.add('active');document.getElementById('noThreatMsg').style.display='none';document.getElementById('detectionType').textContent=det.class||'Unknown';document.getElementById('detectionConf').textContent=(det.confidence*100).toFixed(1)+'%';document.getElementById('detectionFrame').textContent=det.frame_number?`Frame ${det.frame_number}`:'Image';document.getElementById('detectionCoords').textContent=det.center?`[${det.center.join(', ')}]`:'N/A'}
+function displayDetectionList(dets){const c=document.getElementById('detectionResults');let h=`<div style="color:#d4e157;font-weight:bold;margin-bottom:10px;">DETECTED: ${dets.length} OBJECT(S)</div>`;dets.forEach((d,i)=>{h+=`<div class="detection-item"><strong>${i+1}. ${d.class}</strong> - ${(d.confidence*100).toFixed(1)}%<br><small>Method: ${d.method.toUpperCase()} | Position: [${d.center.join(', ')}]</small></div>`});c.innerHTML=h}
+function displayVideoSummary(d){const c=document.getElementById('detectionResults'),s=d.summary;let h=`<div style="color:#d4e157;font-weight:bold;margin-bottom:10px;">VIDEO ANALYSIS COMPLETE</div><div class="detection-item"><strong>Duration:</strong> ${d.video_info.duration_seconds.toFixed(2)}s<br><strong>Frames with Detections:</strong> ${s.frames_with_detections}<br><strong>Total Detections:</strong> ${s.total_detections}<br><strong>Object Classes:</strong> ${s.unique_classes.join(', ')}</div>`;if(d.frame_results&&d.frame_results.length>0){h+=`<div style="margin-top:15px;color:#d4e157;font-weight:bold;">DETECTION TIMELINE (Click to jump)</div>`;d.frame_results.slice(0,10).forEach(f=>{const cls=[...new Set(f.detections.map(d=>d.class))];h+=`<div class="detection-item" style="cursor:pointer;" onclick="jumpToTimestamp(${f.timestamp})"><strong>Frame ${f.frame_number}</strong> (${f.timestamp.toFixed(2)}s)<br><small>${f.count} object(s): ${cls.join(', ')}</small></div>`})}c.innerHTML=h}
+function setupVideoMonitoring(){const v=document.getElementById('previewVideo');if(!v||!videoFrameResults)return;v.addEventListener('timeupdate',function(){if(!autoPauseEnabled)return;const ct=v.currentTime,det=videoFrameResults.find(f=>Math.abs(f.timestamp-ct)<0.1);if(det&&!v.paused){v.pause();showThreatAlert();if(det.detections.length>0){currentDetection={...det.detections[0],frame_number:det.frame_number,video_timestamp:det.timestamp};displayThreatInfo(currentDetection)}}});console.log('Video monitoring setup with',videoFrameResults.length,'detection frames')}
+function jumpToTimestamp(ts){const v=document.getElementById('previewVideo');if(!v)return;v.currentTime=ts;v.play();v.scrollIntoView({behavior:'smooth',block:'center'})}
+async function takeAction(){if(!currentDetection){alert('No threat to log');return}const ad={zone:`Zone ${currentZone==='mountains'?'1 - Mountains':currentZone==='forest'?'2 - Forest':'3 - Desert'}`,frame_number:currentDetection.frame_number||0,video_timestamp:currentDetection.video_timestamp||0,coordinates:currentDetection.center?`[${currentDetection.center.join(', ')}]`:'N/A',detection_type:currentDetection.class,confidence:(currentDetection.confidence*100).toFixed(1),threat_level:document.getElementById('threatLevel').value,action_type:document.getElementById('actionType').value,assigned_to:document.getElementById('assignTo').value,notes:document.getElementById('actionNotes').value,drone_id:`D-${currentDrone.toString().padStart(3,'0')}`};try{const r=await fetch('/api/log_action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ad)}),res=await r.json();if(res.success){alert(' Action logged successfully!');clearThreatPanel();resumeVideo();updateActiveThreats()}}catch(e){console.error('Error logging action:',e);alert(' Failed to log action')}}
+function dismissThreat(){if(confirm('Dismiss this threat without taking action?')){clearThreatPanel();resumeVideo()}}
+function resumeVideo(){const v=document.getElementById('previewVideo');if(v&&v.style.display!=='none')v.play()}
+function clearThreatPanel(){document.getElementById('threatInfo').classList.remove('active');document.getElementById('actionForm').classList.remove('active');document.getElementById('noThreatMsg').style.display='block';document.getElementById('actionNotes').value='';currentDetection=null}
+function drawTerrainMap(){const c=document.getElementById('terrainMap');if(!c)return;const ctx=c.getContext('2d');c.width=c.offsetWidth;c.height=c.offsetHeight;ctx.fillStyle='#0f1a0f';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#558b2f';ctx.lineWidth=1;for(let x=0;x<=c.width;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,c.height);ctx.stroke()}for(let y=0;y<=c.height;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(c.width,y);ctx.stroke()}const drones=[{x:50,y:50,active:currentDrone===1},{x:150,y:100,active:currentDrone===2},{x:100,y:180,active:currentDrone===3}];drones.forEach((d,i)=>{ctx.fillStyle=d.active?'#d4e157':'#558b2f';ctx.beginPath();ctx.arc(d.x,d.y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d4e157';ctx.font='bold 10px Courier New';ctx.fillText(`D${i+1}`,d.x+8,d.y+4)});ctx.fillStyle='#d4e157';ctx.font='bold 12px Courier New';ctx.fillText(currentZone.toUpperCase(),10,20)}
+updateActiveThreats();drawTerrainMap();setInterval(updateActiveThreats,5000);
+</script>
+</body>
+</html>

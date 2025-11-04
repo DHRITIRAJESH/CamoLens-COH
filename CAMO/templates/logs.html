@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAMOLENS - Threat Action Logs</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d3436 100%);
+            color: #d4e157;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #263238 0%, #37474f 100%);
+            border: 2px solid #558b2f;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(85, 139, 47, 0.3);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .header-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #d4e157;
+            text-shadow: 0 0 10px rgba(212, 225, 87, 0.5);
+        }
+
+        .header-title::before {
+            content: "🎖️ ";
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: #558b2f;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn:hover {
+            background: #7cb342;
+            box-shadow: 0 0 15px rgba(85, 139, 47, 0.5);
+        }
+
+        .btn-danger {
+            background: #d32f2f;
+        }
+
+        .btn-danger:hover {
+            background: #f44336;
+            box-shadow: 0 0 15px rgba(211, 47, 47, 0.5);
+        }
+
+        /* Stats Panel */
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #263238;
+            border: 2px solid #558b2f;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #d4e157;
+            text-shadow: 0 0 10px rgba(212, 225, 87, 0.5);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #aaa;
+            margin-top: 5px;
+            text-transform: uppercase;
+        }
+
+        .stat-card.critical {
+            border-color: #d32f2f;
+        }
+
+        .stat-card.critical .stat-value {
+            color: #ff6b6b;
+        }
+
+        /* Filters */
+        .filters {
+            background: #263238;
+            border: 2px solid #558b2f;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-group label {
+            font-size: 11px;
+            color: #aaa;
+            text-transform: uppercase;
+        }
+
+        .filter-group select {
+            padding: 8px 12px;
+            background: #1a1a1a;
+            color: #d4e157;
+            border: 1px solid #558b2f;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            cursor: pointer;
+        }
+
+        /* Logs Table */
+        .logs-table-container {
+            background: #263238;
+            border: 2px solid #558b2f;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .logs-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .logs-table th,
+        .logs-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #37474f;
+        }
+
+        .logs-table th {
+            background: #1a1a1a;
+            color: #d4e157;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 12px;
+            position: sticky;
+            top: 0;
+        }
+
+        .logs-table tbody tr {
+            transition: background 0.3s;
+        }
+
+        .logs-table tbody tr:hover {
+            background: #37474f;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .status-active {
+            background: #d32f2f;
+            color: #fff;
+            animation: pulse 2s infinite;
+        }
+
+        .status-resolved {
+            background: #558b2f;
+            color: #fff;
+        }
+
+        .status-dismissed {
+            background: #757575;
+            color: #fff;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        /* Threat Level */
+        .threat-level {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .threat-low {
+            background: #558b2f;
+            color: #fff;
+        }
+
+        .threat-medium {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .threat-high {
+            background: #ff9800;
+            color: #fff;
+        }
+
+        .threat-critical {
+            background: #d32f2f;
+            color: #fff;
+        }
+
+        /* Grid Lines Effect */
+        .header::before,
+        .stats-panel::before,
+        .logs-table-container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(85, 139, 47, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(85, 139, 47, 0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+            pointer-events: none;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #aaa;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-top {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .filters {
+                flex-direction: column;
+            }
+
+            .logs-table {
+                font-size: 12px;
+            }
+
+            .logs-table th,
+            .logs-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-top">
+                <div class="header-title">THREAT ACTION LOGS - COMMAND CENTER</div>
+                <div class="header-buttons">
+                    <a href="{{ url_for('dashboard') }}" class="btn">⬅️ Back to Dashboard</a>
+                    <a href="{{ url_for('logout') }}" class="btn btn-danger">🔓 Logout</a>
+                </div>
+            </div>
+            <div style="color: #aaa; font-size: 12px;">
+                <strong>OPERATOR:</strong> {{ username }} | 
+                <strong>CLEARANCE:</strong> LEVEL 5 | 
+                <strong>TIMESTAMP:</strong> <span id="currentTime"></span>
+            </div>
+        </div>
+
+        <!-- Stats Panel -->
+        <div class="stats-panel">
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.total }}</div>
+                <div class="stat-label">Total Logs</div>
+            </div>
+            <div class="stat-card critical">
+                <div class="stat-value">{{ stats.active }}</div>
+                <div class="stat-label">⚠️ Active Threats</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.resolved }}</div>
+                <div class="stat-label">✅ Resolved</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.dismissed }}</div>
+                <div class="stat-label">❌ Dismissed</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <div class="filter-group">
+                <label>Status</label>
+                <select id="statusFilter" onchange="applyFilters()">
+                    <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All</option>
+                    <option value="Active" {% if status_filter == 'Active' %}selected{% endif %}>Active</option>
+                    <option value="Resolved" {% if status_filter == 'Resolved' %}selected{% endif %}>Resolved</option>
+                    <option value="Dismissed" {% if status_filter == 'Dismissed' %}selected{% endif %}>Dismissed</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Zone</label>
+                <select id="zoneFilter" onchange="applyFilters()">
+                    <option value="All" {% if zone_filter == 'All' %}selected{% endif %}>All Zones</option>
+                    <option value="Zone 1 - Mountains" {% if zone_filter == 'Zone 1 - Mountains' %}selected{% endif %}>Zone 1 - Mountains</option>
+                    <option value="Zone 2 - Forest" {% if zone_filter == 'Zone 2 - Forest' %}selected{% endif %}>Zone 2 - Forest</option>
+                    <option value="Zone 3 - Desert" {% if zone_filter == 'Zone 3 - Desert' %}selected{% endif %}>Zone 3 - Desert</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Threat Level</label>
+                <select id="threatLevelFilter" onchange="applyFilters()">
+                    <option value="All" {% if threat_level_filter == 'All' %}selected{% endif %}>All Levels</option>
+                    <option value="Low" {% if threat_level_filter == 'Low' %}selected{% endif %}>Low</option>
+                    <option value="Medium" {% if threat_level_filter == 'Medium' %}selected{% endif %}>Medium</option>
+                    <option value="High" {% if threat_level_filter == 'High' %}selected{% endif %}>High</option>
+                    <option value="Critical" {% if threat_level_filter == 'Critical' %}selected{% endif %}>Critical</option>
+                </select>
+            </div>
+            <div style="margin-left: auto;">
+                <div class="filter-group">
+                    <label>&nbsp;</label>
+                    <button class="btn" onclick="window.location.reload()">🔄 Refresh</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Table -->
+        <div class="logs-table-container">
+            {% if logs %}
+            <table class="logs-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Timestamp</th>
+                        <th>Zone</th>
+                        <th>Detection</th>
+                        <th>Confidence</th>
+                        <th>Coordinates</th>
+                        <th>Threat Level</th>
+                        <th>Action</th>
+                        <th>Assigned To</th>
+                        <th>Operator</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr>
+                        <td><strong>#{{ log.id }}</strong></td>
+                        <td>{{ log.timestamp }}</td>
+                        <td>{{ log.zone }}</td>
+                        <td>{{ log.detection_type }}</td>
+                        <td>{{ log.confidence }}%</td>
+                        <td style="font-size: 10px;">{{ log.coordinates }}</td>
+                        <td>
+                            <span class="threat-level threat-{{ log.threat_level.lower() }}">
+                                {{ log.threat_level }}
+                            </span>
+                        </td>
+                        <td>{{ log.action_type }}</td>
+                        <td>{{ log.assigned_to }}</td>
+                        <td>{{ log.admin_username }}</td>
+                        <td>
+                            <span class="status-badge status-{{ log.status.lower() }}">
+                                {{ log.status }}
+                            </span>
+                        </td>
+                        <td style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            {{ log.notes }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <div>No logs found matching the selected filters.</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Update current time
+        function updateTime() {
+            const now = new Date();
+            const formatted = now.toLocaleString('en-US', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            document.getElementById('currentTime').textContent = formatted;
+        }
+
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // Apply filters
+        function applyFilters() {
+            const status = document.getElementById('statusFilter').value;
+            const zone = document.getElementById('zoneFilter').value;
+            const threatLevel = document.getElementById('threatLevelFilter').value;
+
+            const params = new URLSearchParams();
+            if (status !== 'All') params.append('status', status);
+            if (zone !== 'All') params.append('zone', zone);
+            if (threatLevel !== 'All') params.append('threat_level', threatLevel);
+
+            window.location.href = '/logs?' + params.toString();
+        }
+    </script>
+</body>
+</html>
